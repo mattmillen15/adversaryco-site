@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 256" width="240" height="256">
+
+<defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#F4F1EA"/>
+    <stop offset="0.55" stop-color="#E3E0DD"/>
+    <stop offset="1" stop-color="#C2BBAE"/>
+  </linearGradient>
+  <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#F0821A"/>
+    <stop offset="1" stop-color="#B14E02"/>
+  </linearGradient>
+  <!-- rough edges + speckle holes -->
+  <filter id="grunge" x="-6%" y="-8%" width="112%" height="116%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045 0.09" numOctaves="2" seed="8" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="6" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.30 0.26" numOctaves="3" seed="23" result="fine"/>
+    <feColorMatrix in="fine" type="matrix"
+      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 15 -10.2" result="fineDots"/>
+    <feComposite in="rough" in2="fineDots" operator="out" result="pass1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.09" numOctaves="2" seed="41" result="blotch"/>
+    <feColorMatrix in="blotch" type="matrix"
+      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 20 -14.8" result="blotchDots"/>
+    <feComposite in="pass1" in2="blotchDots" operator="out"/>
+  </filter>
+  <!-- lighter grunge for small elements -->
+  <filter id="grungeLite" x="-10%" y="-14%" width="120%" height="128%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.06 0.12" numOctaves="2" seed="5" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.34 0.3" numOctaves="3" seed="17" result="fine"/>
+    <feColorMatrix in="fine" type="matrix"
+      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 13 -9.4" result="fineDots"/>
+    <feComposite in="rough" in2="fineDots" operator="out"/>
+  </filter>
+</defs>
+
+<g>
+  <path d="M120,6 L208,46 L208,146 L120,248 L32,146 L32,46 Z" fill="url(#flame)"/>
+  <path d="M120,23 L193,56 L193,140 L120,227 L47,140 L47,56 Z" fill="#0C0C0C"/>
+  <g transform="translate(81.6572265625,215.78125)"><path d="M2.314453125 0.0 15.4296875 -135.78125H61.4873046875L74.37109375 0.0H48.6806640625L46.751953125 -21.91015625H30.396484375L28.69921875 0.0ZM32.3251953125 -43.5888671875H44.6689453125L38.728515625 -112.63671875H37.494140625Z" fill="url(#steel)"/></g>
+</g>
+</svg>

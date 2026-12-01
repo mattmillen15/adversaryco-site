@@ -74,16 +74,14 @@
                     <img src="../images/dangerous-by-default-rdweb-cover.png" alt="Dangerous by Default: RD Web Edition — Abusing RD Web defaults for a BYO-VPN">
                 </div>
 
-                <p>For a network-focused penetration tester, RD Web sitting on the public internet is the gift that keeps on giving. For those unfamiliar, RD Web Access is a Microsoft Windows Server role that provides a web portal to launch published applications and remote desktops through a web browser. Think of it as Microsoft's answer to Citrix. Remote access to work environments through the browser, in a secure way, by only allowing the necessary ports and protocols through without the need for a VPN. Which is funny, because under the hood the default deployment creates an unrestricted tunnel into the network.</p>
-
-                <p>This is the first post in a series I'm calling <strong>Dangerous by Default</strong>. Things that ship gift-wrapped for attackers. RD Web is a perfect place to start, as almost everything in this post is the service working exactly like it was designed. I'll even sprinkle in a couple new tools I've built to take advantage of these defaults to BYO-VPN on (approved) client engagements: <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a> and RDRelay.</p>
-
-                <p>A quick Shodan search shows nearly 25,000 RD Web instances sitting on the public internet.</p>
+                <p>For a network-focused penetration tester, RD Web sitting on the public internet is the gift that keeps on giving. For those unfamiliar, RD Web Access is a Microsoft Windows Server role that provides a web portal to launch published applications and remote desktops through a web browser. Think of it as Microsoft's answer to Citrix. Remote access to work environments through the browser, in a secure way, by only allowing the necessary ports and protocols through without the need for a VPN. Which is funny, because under the hood the default deployment creates an unrestricted tunnel into the network. A quick Shodan search shows nearly 25,000 of them sitting on the public internet.</p>
 
                 <div class="post-image">
                     <img src="../images/rdweb-shodan-exposure.png" alt="Shodan search showing nearly 25,000 public-facing RD Web instances">
                     <p class="image-caption">Shodan results for public-facing RD Web</p>
                 </div>
+
+                <p>This is the first post in a series I'm calling <strong>Dangerous by Default</strong>. Things that ship gift-wrapped for attackers. RD Web is a perfect place to start, as almost everything in this post is the service working exactly like it was designed. I'll even sprinkle in a couple new tools I've built to take advantage of these defaults to BYO-VPN on (approved) client engagements: <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a> and RDRelay.</p>
 
                 <h2>Pre-Auth Attack Surface</h2>
                 <p>The RD Web login page authenticates directly against internal Active Directory (yes... the actual on-prem domain in most cases.). That means all of the external authentication protections you'd run into spraying an O365 login (such as smart lockout and conditional access) don't apply here. RD Web gives you a direct line into the internal environment, and your login attempts answer to nothing but the on-prem lockout policy.</p>

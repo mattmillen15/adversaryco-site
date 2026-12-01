@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dangerous by Default: RD Web Edition | The Adversary Co.</title>
+    <meta name="description" content="Abusing RD Web defaults for a BYO-VPN: the default RD Gateway config hands attackers a tunnel into your network. All hosts, all ports, Domain Users. One credential and you're through.">
+
+    <!-- Open Graph / Social Media Preview -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Dangerous by Default: RD Web Edition">
+    <meta property="og:description" content="Abusing RD Web defaults for a BYO-VPN: the default RD Gateway config hands attackers a tunnel into your network. All hosts, all ports, Domain Users. One credential and you're through.">
+    <meta property="og:image" content="https://adversaryco.com/images/dangerous-by-default-rdweb-cover.png">
+    <meta property="og:url" content="https://adversaryco.com/blog/dangerous-by-default-rdweb.html">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://adversaryco.com/images/dangerous-by-default-rdweb-cover.png">
+
+    <link rel="canonical" href="https://adversaryco.com/blog/dangerous-by-default-rdweb.html">
+
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "Dangerous by Default: RD Web Edition",
+        "description": "Abusing RD Web defaults for a BYO-VPN: the default RD Gateway config hands attackers a tunnel into your network. All hosts, all ports, Domain Users. One credential and you're through.",
+        "author": {"@type": "Person", "name": "Matt Millen"},
+        "datePublished": "2026-12-01",
+        "publisher": {"@type": "Organization", "name": "The Adversary Co.", "url": "https://adversaryco.com"},
+        "url": "https://adversaryco.com/blog/dangerous-by-default-rdweb.html",
+        "image": "https://adversaryco.com/images/og-image.png"
+    }
+    </script>
+
+        <meta name="theme-color" content="#0a0a0a">
+    <link rel="preload" href="../fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" type="image/png" sizes="192x192" href="../images/favicon-192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32.png">
+    <link rel="shortcut icon" href="../images/favicon.ico">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-logo">
+                <a href="../index.html">
+                    <img src="../images/logo-mark.png" alt="The Adversary Co." class="brand-mark">
+                    <span class="brand-text">THE ADVERSARY <span class="brand-co">CO.</span></span>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="../index.html">Home</a></li>
+                <li><a href="../blog.html" class="active">Blog</a></li>
+                <li><a href="../contact.html">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <article class="blog-post">
+        <div class="container">
+            <header class="post-header">
+                <h1>Dangerous by Default: RD Web Edition</h1>
+                <p class="post-subtitle">Abusing RD Web defaults for a BYO-VPN</p>
+                <div class="post-meta">
+                    <span class="post-date">December 1, 2026</span>
+                    <span class="post-author">By: Matt Millen</span>
+                </div>
+            </header>
+
+            <div class="post-content">
+                <p class="tldr"><strong>TL;DR:</strong> By default, the RD Gateway configuration allows any domain user to tunnel traffic to any internal host from the internet. Keep it simple &mdash; RD Web shouldn't be on the internet.</p>
+
+                <div class="post-image">
+                    <img src="../images/dangerous-by-default-rdweb-cover.png" alt="Dangerous by Default: RD Web Edition — Abusing RD Web defaults for a BYO-VPN">
+                </div>
+
+                <p>For a network-focused penetration tester, RD Web sitting on the public internet is the gift that keeps on giving. For those unfamiliar, RD Web Access is a Microsoft Windows Server role that provides a web portal to launch published applications and remote desktops through a web browser. Think of it as Microsoft's answer to Citrix &mdash; remote access to work environments through the browser, in a secure way, by only allowing the necessary ports and protocols through without the need for a VPN. Which is funny, because under the hood the default deployment creates an unrestricted tunnel into the network.</p>
+
+                <p>This is the first post in a series I'm calling <strong>Dangerous by Default</strong> &mdash; things that ship gift-wrapped for attackers. RD Web is a perfect place to start, as almost everything in this post is the service working exactly like it was designed. I'll even sprinkle in a couple new tools I've built to take advantage of these defaults to BYO-VPN on (approved) client engagements &mdash; <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a> and RDRelay.</p>
+
+                <h2>Pre-Auth Attack Surface</h2>
+                <p>The RD Web login page authenticates directly against internal Active Directory (yes... the actual on-prem domain in most cases.). That means all of the external authentication protections you'd run into spraying an O365 login (such as smart lockout and conditional access) don't apply here. RD Web gives you a direct line into the internal environment, and your login attempts answer to nothing but the on-prem lockout policy.</p>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-username-enum-timing.png" alt="Metasploit timing-based user enumeration against the RD Web login page">
+                    <p class="image-caption">Timing-based user enumeration against the RD Web login page</p>
+                </div>
+
+                <p>RD Web is also vulnerable to a well-documented <a href="https://raxis.com/blog/rd-web-access-vulnerability" target="_blank" rel="noopener noreferrer">timing-based username enumeration flaw</a>. Valid usernames take measurably longer to respond than invalid ones, which means an unauthenticated attacker can extract the internal domain name and enumerate valid accounts with nothing but a wordlist and a stopwatch. It's a vulnerability that Microsoft doesn't plan on fixing... just another reason this shouldn't be sitting on the internet to begin with.</p>
+
+                <h2>The Tunnel</h2>
+                <p>Username enumeration and password spraying alone is enough to make me perk up when I see RD Web during an external assessment. But what happens once we're successful at spraying or stuffing credentials against the portal?</p>
+
+                <p>In the past, the access I gained here directly determined how deep the compromise went. Either I had full authenticated access to published apps and remote desktop sessions as the compromised user, or I didn't — blocked by MFA, or the account simply didn't have the permissions or published resources to be useful.</p>
+
+                <p>RD Web has that look though. The kind of aging, poorly maintained service where you think "surely there's a zero day in here somewhere." So I spent a month or two on and off in my home lab pulling it apart, looking for something worth reporting to Microsoft. I didn't find it. Yet. But the process gave me a much better understanding of how the service actually works under the hood.</p>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-default-config-meme.png" alt="Distracted boyfriend meme: pentester looking at default configuration, leaving zero day behind">
+                </div>
+
+                <p>Once authenticated, RD Web creates a tunnel using the <a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tsgu/0007d661-a86d-4e8f-89f7-7f77f8824188" target="_blank" rel="noopener noreferrer">MS-TSGU</a> protocol (RPC over HTTPS on port 443). You authenticate, call <code>TsProxyCreateTunnel</code>, then <code>TsProxyCreateChannel</code> with a host and a port. The gateway opens a TCP socket to that <code>host:port</code> and just relays bytes. Nothing about that pipe is RDP-specific. The gateway doesn't care what goes through it. Ask for port 445 or 389 and it connects.</p>
+
+                <p>The only thing controlling where the tunnel can reach is the Resource Authorization Policy (RAP). The default? <strong>All hosts, all ports, for Domain Users.</strong> That's right... all hosts, all ports, everyone.</p>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-attacker-tunnel.png" alt="MS-TSGU tunnel: Attacker through RD Gateway to any internal host and port">
+                    <p class="image-caption">Attacker → RD Gateway → any internal host:port</p>
+                </div>
+
+                <h2>RDetour</h2>
+                <p>So what have we learned? Once authenticated, we can send arbitrary traffic through this tunnel as long as it conforms to the MS-TSGU protocol's expectations. Enter a pentester's best friend: proxychains. If I could get the tunnel established and route attack tooling from my Kali box through to the internal network via proxychains... now that would be impactful. And it would make me feel like less of a bum for wasting so much time trying to do zero day research.</p>
+
+                <p>Enter <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a>. Hand it a gateway and a credential, and it gives you a SOCKS5 proxy into the network behind it.</p>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-rdetour-and-proxychains.png" alt="RDetour tunnel with proxychains routing NetExec, nslookup, and Impacket getTGT through the RD Gateway">
+                    <p class="image-caption">RDetour tunnel and proxychains tooling</p>
+                </div>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-proxychains-scout.png" alt="SCOUT AD domain assessment running through the RDetour tunnel via proxychains">
+                    <p class="image-caption">SCOUT AD assessment via LDAP through the tunnel</p>
+                </div>
+
+                <p>It's a serial tunnel (one channel at a time) so it works best with single-host tools. That said, I've been able to use NetExec to target entire /24 subnets, send Impacket tooling against the DC, and more. If the RAP is locked down to specific hosts and port 3389, the tunnel stops being useful. Which is the entire remediation.</p>
+
+                <h2>MFA & RDRelay</h2>
+                <p>Ok but what if MFA is enforced? I spent quite a bit of time on this, testing various theories against a legitimate Duo MFA deployment in my lab.</p>
+
+                <p>If MFA is enforced at the remote host level (the RDP session connection), MFA is worthless. The tunnel is already created at that point. We're targeting internal resources as if we plugged our box directly into the internal network. MFA on the workstation never fires because we're never opening an RDP session. Even if the compromised user doesn't have access to any published apps or remote desktops, it doesn't matter. This is post tunnel creation — they may not have RDP access to anything, but we can execute attack traffic directly against the internal network.</p>
+
+                <p>If MFA is enforced at the RD Web gateway directly... you got me. That does stop the tunnel from being created. However, MFA fatigue is real. A single mistaken "approve" on a push notification is all it takes. RDetour has a <code>--mfa-fatigue</code> flag that re-arms the push on an interval until someone approves.</p>
+
+                <pre><code>$ ./rdetour.py -g rdg.corp.com -u user -d CORP -p 'password' --mfa-fatigue 30
+[*] SOCKS5 127.0.0.1:1080 via rdg.corp.com:443 as CORP\user
+[mfa] push sent — waiting for approval (attempt 1)
+[mfa] denied or timed out — retrying in 30s
+[mfa] push sent — waiting for approval (attempt 2)
+[mfa] approved — tunnel established</code></pre>
+
+                <p>And then there's the phishing angle. If a user can be convinced to log into a convincing-looking RD Web portal, their MFA approval goes right through the relay. That's what <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDRelay</a> is for — an Evilginx-style reverse proxy for RD Web. Stand up a lookalike domain, point RDRelay at the real portal, and when the victim logs in you get their credentials and their authenticated session. They approve their own real Duo push, and it passes straight through to the attacker controlled server.</p>
+
+                <div class="post-image">
+                    <img src="../images/rdweb-phishing-portal.jpg" alt="The phishing RD Web login page, visually identical to the real portal">
+                    <p class="image-caption">Relayed RD Web login page</p>
+                </div>
+
+                <div class="post-image">
+                    <img src="../images/rdrelay-usage-and-capture.jpg" alt="RDRelay capturing credentials and session cookies from a relayed RD Web login">
+                    <p class="image-caption">RDRelay credential capture and tunnel spawn</p>
+                </div>
+
+                <h2>Securing RD Web</h2>
+                <ul>
+                    <li><strong>Get it off the internet.</strong> Put it behind a VPN with MFA at the edge. This one change kills everything above.</li>
+                    <li><strong>If it has to be exposed, fix the RAP.</strong> Lock it to specific RDP hosts and port <strong>3389</strong>. The default allow-all is what this entire post is about.</li>
+                    <li><strong>Put MFA on the gateway, not just the host</strong> and understand it only gates the tunnel once.</li>
+                    <li><strong>Audit your password spray and account lockout detections.</strong> Make sure they're firing on abnormal or malicious behavior against the login page.</li>
+                </ul>
+
+                <p class="tldr"><strong>If you're a defender:</strong> get RD Web off the internet and fix the defaults.</p>
+
+                <p><strong>TEST, LEARN, STRENGTHEN, REPEAT!</strong></p>
+
+                <h2>References</h2>
+                <ul class="references">
+                    <li><a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour (and RDRelay) on GitHub</a></li>
+                    <li><a href="https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tsgu/0007d661-a86d-4e8f-89f7-7f77f8824188" target="_blank" rel="noopener noreferrer">[MS-TSGU]: Terminal Services Gateway Server Protocol</a></li>
+                    <li><a href="https://raxis.com/blog/rd-web-access-vulnerability" target="_blank" rel="noopener noreferrer">Raxis &mdash; RD Web Access Timing-Based Username Enumeration</a></li>
+                </ul>
+            </div>
+
+            <div class="post-footer">
+                <a href="../blog.html" class="btn btn-secondary">&larr; Back to Blog</a>
+            </div>
+        </div>
+    </article>
+
+    <footer>
+        <div class="container">
+            <img src="../images/logo-mark.png" alt="" class="footer-mark">
+            <p>&copy; 2026 The Adversary Co. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="../js/main.js"></script>
+    <script data-goatcounter="https://mattmillen.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

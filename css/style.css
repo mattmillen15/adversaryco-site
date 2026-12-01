@@ -629,7 +629,7 @@ body {
 }
 
 .post-image.cover-image img {
-    max-width: 560px;
+    max-width: 100%;
     width: 100%;
 }
 

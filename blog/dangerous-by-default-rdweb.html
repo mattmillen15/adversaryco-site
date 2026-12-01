@@ -74,9 +74,9 @@
                     <img src="../images/dangerous-by-default-rdweb-cover.png" alt="Dangerous by Default: RD Web Edition — Abusing RD Web defaults for a BYO-VPN">
                 </div>
 
-                <p>For a network-focused penetration tester, RD Web sitting on the public internet is the gift that keeps on giving. For those unfamiliar, RD Web Access is a Microsoft Windows Server role that provides a web portal to launch published applications and remote desktops through a web browser. Think of it as Microsoft's answer to Citrix &mdash; remote access to work environments through the browser, in a secure way, by only allowing the necessary ports and protocols through without the need for a VPN. Which is funny, because under the hood the default deployment creates an unrestricted tunnel into the network.</p>
+                <p>For a network-focused penetration tester, RD Web sitting on the public internet is the gift that keeps on giving. For those unfamiliar, RD Web Access is a Microsoft Windows Server role that provides a web portal to launch published applications and remote desktops through a web browser. Think of it as Microsoft's answer to Citrix. Remote access to work environments through the browser, in a secure way, by only allowing the necessary ports and protocols through without the need for a VPN. Which is funny, because under the hood the default deployment creates an unrestricted tunnel into the network.</p>
 
-                <p>This is the first post in a series I'm calling <strong>Dangerous by Default</strong> &mdash; things that ship gift-wrapped for attackers. RD Web is a perfect place to start, as almost everything in this post is the service working exactly like it was designed. I'll even sprinkle in a couple new tools I've built to take advantage of these defaults to BYO-VPN on (approved) client engagements &mdash; <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a> and RDRelay.</p>
+                <p>This is the first post in a series I'm calling <strong>Dangerous by Default</strong>. Things that ship gift-wrapped for attackers. RD Web is a perfect place to start, as almost everything in this post is the service working exactly like it was designed. I'll even sprinkle in a couple new tools I've built to take advantage of these defaults to BYO-VPN on (approved) client engagements: <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDetour</a> and RDRelay.</p>
 
                 <h2>Pre-Auth Attack Surface</h2>
                 <p>The RD Web login page authenticates directly against internal Active Directory (yes... the actual on-prem domain in most cases.). That means all of the external authentication protections you'd run into spraying an O365 login (such as smart lockout and conditional access) don't apply here. RD Web gives you a direct line into the internal environment, and your login attempts answer to nothing but the on-prem lockout policy.</p>
@@ -91,7 +91,7 @@
                 <h2>The Tunnel</h2>
                 <p>Username enumeration and password spraying alone is enough to make me perk up when I see RD Web during an external assessment. But what happens once we're successful at spraying or stuffing credentials against the portal?</p>
 
-                <p>In the past, the access I gained here directly determined how deep the compromise went. Either I had full authenticated access to published apps and remote desktop sessions as the compromised user, or I didn't — blocked by MFA, or the account simply didn't have the permissions or published resources to be useful.</p>
+                <p>In the past, the access I gained here directly determined how deep the compromise went. Either I had full authenticated access to published apps and remote desktop sessions as the compromised user, or I didn't. Blocked by MFA, or the account simply didn't have the permissions or published resources to be useful.</p>
 
                 <p>RD Web has that look though. The kind of aging, poorly maintained service where you think "surely there's a zero day in here somewhere." So I spent a month or two on and off in my home lab pulling it apart, looking for something worth reporting to Microsoft. I didn't find it. Yet. But the process gave me a much better understanding of how the service actually works under the hood.</p>
 
@@ -128,7 +128,7 @@
                 <h2>MFA & RDRelay</h2>
                 <p>Ok but what if MFA is enforced? I spent quite a bit of time on this, testing various theories against a legitimate Duo MFA deployment in my lab.</p>
 
-                <p>If MFA is enforced at the remote host level (the RDP session connection), MFA is worthless. The tunnel is already created at that point. We're targeting internal resources as if we plugged our box directly into the internal network. MFA on the workstation never fires because we're never opening an RDP session. Even if the compromised user doesn't have access to any published apps or remote desktops, it doesn't matter. This is post tunnel creation — they may not have RDP access to anything, but we can execute attack traffic directly against the internal network.</p>
+                <p>If MFA is enforced at the remote host level (the RDP session connection), MFA is worthless. The tunnel is already created at that point. We're targeting internal resources as if we plugged our box directly into the internal network. MFA on the workstation never fires because we're never opening an RDP session. Even if the compromised user doesn't have access to any published apps or remote desktops, it doesn't matter. This is post tunnel creation. They may not have RDP access to anything, but we can execute attack traffic directly against the internal network.</p>
 
                 <p>If MFA is enforced at the RD Web gateway directly... you got me. That does stop the tunnel from being created. However, MFA fatigue is real. A single mistaken "approve" on a push notification is all it takes. RDetour has a <code>--mfa-fatigue</code> flag that re-arms the push on an interval until someone approves.</p>
 
@@ -139,7 +139,7 @@
 [mfa] push sent — waiting for approval (attempt 2)
 [mfa] approved — tunnel established</code></pre>
 
-                <p>And then there's the phishing angle. If a user can be convinced to log into a convincing-looking RD Web portal, their MFA approval goes right through the relay. That's what <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDRelay</a> is for — an Evilginx-style reverse proxy for RD Web. Stand up a lookalike domain, point RDRelay at the real portal, and when the victim logs in you get their credentials and their authenticated session. They approve their own real Duo push, and it passes straight through to the attacker controlled server.</p>
+                <p>And then there's the phishing angle. If a user can be convinced to log into a convincing-looking RD Web portal, their MFA approval goes right through the relay. That's what <a href="https://github.com/mattmillen15/RDetour" target="_blank" rel="noopener noreferrer">RDRelay</a> is for. An Evilginx-style reverse proxy for RD Web. Stand up a lookalike domain, point RDRelay at the real portal, and when the victim logs in you get their credentials and their authenticated session. They approve their own real Duo push, and it passes straight through to the attacker controlled server.</p>
 
                 <div class="post-image">
                     <img src="../images/rdweb-phishing-portal.jpg" alt="The phishing RD Web login page, visually identical to the real portal">
